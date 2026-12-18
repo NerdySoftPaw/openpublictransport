@@ -1,9 +1,8 @@
 """Polling rules that keep the load on the providers' servers low.
 
-- Some providers set a minimum interval: VRR asked for no more requests than
-  needed (issue #123), so it is polled at most once a minute.
-- Some providers have peak hours in which they ask for fewer requests. VRR
-  names 7-9 and 15-18 local time; the interval doubles there.
+- Some providers have a minimum interval: VRR is polled at most once a
+  minute (issue #123).
+- During rush hours (7-9 and 15-18 local time) VRR is polled half as often.
 - After a failed request every provider waits longer: twice the interval, then
   four times, and so on, up to 15 minutes. A success returns to the normal
   interval.

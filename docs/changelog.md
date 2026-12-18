@@ -1,5 +1,20 @@
 # Changelog
 
+## v2026.12.1 — Cleaner names
+
+### Fixed
+
+- **Names without a city** ([#128](https://github.com/NerdySoftPaw/openpublictransport/pull/128)) — a trip's
+  device name and its `origin` / `destination` attributes no longer end in `", "` when the provider gave no city:
+  `Rastatt, Bernhardusbrunnen → Karlsruhe, Hauptfriedhof` instead of
+  `Rastatt, Bernhardusbrunnen,  → Karlsruhe, Hauptfriedhof, `. Entity ids and unique ids stay the same.
+- **`station_name` without a leading dash** — a departure board whose provider gives no separate place shows
+  `Rastatt, Bernhardusbrunnen` instead of ` - Rastatt, Bernhardusbrunnen`.
+- **Dynamic trips log the destination they plan to** — debug lines and Home Assistant's "Finished fetching"
+  line name the active destination, not the configured fallback.
+
+Requires `python-openpublictransport` 0.3.5 (unchanged).
+
 ## v2026.12.0 — Dynamic trips, faster BVG, filters that apply right away
 
 ### New

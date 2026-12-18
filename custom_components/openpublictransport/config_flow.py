@@ -96,6 +96,7 @@ from .const import (
     TRANSPORTATION_TYPES,
     TRIP_ACTIVE_ENTITY_DOMAINS,
     TRIP_DESTINATION_ENTITY_DOMAINS,
+    VRR_EFA_BASE,
 )
 from .filters import (
     filter_discriminator,
@@ -1242,14 +1243,14 @@ class OpenPublicTransportConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  
     def _get_stopfinder_url(self) -> str:
         """Get the STOPFINDER API URL based on provider."""
         if self._provider == PROVIDER_VRR:
-            return "https://openservice.vrr.de/static03/XML_STOPFINDER_REQUEST"
+            return f"{VRR_EFA_BASE}XML_STOPFINDER_REQUEST"
         elif self._provider == PROVIDER_KVV:
             return "https://projekte.kvv-efa.de/sl3-alone/XML_STOPFINDER_REQUEST"
         elif self._provider == PROVIDER_HVV:
             # HVV uses the same efa.de domain as the departure API
             return "https://hvv.efa.de/efa/XML_STOPFINDER_REQUEST"
         else:
-            return "https://openservice.vrr.de/static03/XML_STOPFINDER_REQUEST"
+            return f"{VRR_EFA_BASE}XML_STOPFINDER_REQUEST"
 
     async def _search_stops_trafiklab(self, search_term: str) -> List[Dict[str, Any]]:
         """Search for stops using Trafiklab Stop Lookup API.

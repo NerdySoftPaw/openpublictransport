@@ -16,12 +16,21 @@ VRR is the transit authority for the Rhein-Ruhr metropolitan area in North Rhine
 
 | Property | Value |
 |----------|-------|
-| **Development base URL** | `https://openservice.vrr.de/openservice/` |
-| **API Key** | Not required for development |
-| **Rate Limit** | 60,000 calls/day |
+| **Base URL** | `https://openservice.vrr.de/openservice/` (development directory) |
+| **API Key** | Not required |
+| **Rate Limit** | No fixed limit; only send the requests you need |
 | **Timezone** | Europe/Berlin |
 
-The OpenService endpoint above is for development only. Public applications must use a registered production server. Follow the [VRR Open Data portal](https://www.opendata-oepnv.de/ht/de/api) for production access.
+The integration uses VRR's OpenService directory, as VRR asked
+([#123](https://github.com/NerdySoftPaw/openpublictransport/issues/123)). The production
+directory `static03` must not be used. VRR is setting up a dedicated production directory for
+this project, and the integration will switch to it once it is live.
+
+To keep the load on VRR's servers low, the integration polls VRR at most once a minute, polls
+half as often during the peak hours 7–9 and 15–18 (local time), and waits longer after each failed
+request.
+
+Data: [VRR](https://www.vrr.de)
 
 ## Transport Types
 

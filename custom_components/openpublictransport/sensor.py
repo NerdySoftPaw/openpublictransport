@@ -53,6 +53,7 @@ from .const import (
     TRANSPORTATION_TYPES,
 )
 from .filters import current_filters, filter_label, matches_filter, split_filter
+from .polling import backoff_interval, effective_scan_interval, peak_factor
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
@@ -153,8 +154,10 @@ class PublicTransportDataUpdateCoordinator(DataUpdateCoordinator):
         # Note: config_entry parameter was added in HA 2024.11+
         # We store it ourselves for compatibility with older versions
         self._config_entry = config_entry
-        self._base_scan_interval = scan_interval
+        self._base_scan_interval = effective_scan_interval(provider, scan_interval)
         self._empty_result_count = 0
+        # Failed requests in a row; drives the backoff (issue #123).
+        self._failure_count = 0
         self.agency_name = config_entry.data.get("agency_name", "") if config_entry else ""
 
         # Providers whose second credential lives in entry.data rather than
@@ -177,7 +180,7 @@ class PublicTransportDataUpdateCoordinator(DataUpdateCoordinator):
             hass,
             _LOGGER,
             name=f"{provider.upper()} {place_dm} - {name_dm}",
-            update_interval=timedelta(seconds=scan_interval),
+            update_interval=timedelta(seconds=self._base_scan_interval),
         )
         # Set config_entry so async_config_entry_first_refresh works (HA 2024.8+)
         self.config_entry = config_entry
@@ -231,6 +234,8 @@ class PublicTransportDataUpdateCoordinator(DataUpdateCoordinator):
         - Night (1:00-4:30): poll every 10 minutes
         - Empty results: gradually increase interval (up to 5x base)
         - Normal: use configured base interval
+        Outside the night, providers with peak hours (VRR) are polled half as
+        often during them (issue #123).
         """
         now = dt_util.now()
         hour = now.hour
@@ -248,6 +253,8 @@ class PublicTransportDataUpdateCoordinator(DataUpdateCoordinator):
             # Normal: back to base interval
             self._empty_result_count = 0
             new_interval = self._base_scan_interval
+        if not (1 <= hour < 5 or (hour == 0 and now.minute >= 30)):
+            new_interval *= peak_factor(self.provider, now)
 
         new_td = timedelta(seconds=new_interval)
         if self.update_interval != new_td:
@@ -287,6 +294,7 @@ class PublicTransportDataUpdateCoordinator(DataUpdateCoordinator):
                 raise UpdateFailed(f"{self.provider}: no departure data returned")
 
             self._api_calls_today += 1
+            self._failure_count = 0
             self.last_update_success_time = dt_util.now()
             if not self.last_update_success:
                 _LOGGER.info("%s: connection re-established", self.provider)
@@ -301,15 +309,26 @@ class PublicTransportDataUpdateCoordinator(DataUpdateCoordinator):
         except ApiError as err:
             # Carry the HTTP status into the log and the repair issue (#88).
             self._report_unavailable(f"HTTP {err.status}")
+            self._back_off()
             raise UpdateFailed(f"{self.provider}: HTTP {err.status}") from err
         except (ApiTimeoutError, ApiConnectionError) as err:
             self._report_unavailable(str(err))
+            self._back_off()
             raise UpdateFailed(f"{self.provider}: unreachable ({err})") from err
         except UpdateFailed:
+            self._back_off()
             raise
         except Exception as err:
             self._report_unavailable(str(err))
+            self._back_off()
             raise UpdateFailed(f"Error fetching data: {err}")
+
+    def _back_off(self) -> None:
+        """Wait longer after each failed request in a row (issue #123)."""
+        self._failure_count += 1
+        seconds = backoff_interval(self._base_scan_interval, self._failure_count)
+        self.update_interval = timedelta(seconds=seconds)
+        _LOGGER.debug("%s: %s failed request(s) in a row, next try in %ss", self.provider, self._failure_count, seconds)
 
     def _report_unavailable(self, reason: str) -> None:
         """Log the outage once and raise a repair issue for the user."""

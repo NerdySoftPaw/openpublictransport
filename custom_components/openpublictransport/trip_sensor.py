@@ -51,6 +51,7 @@ from .const import (
     TRANSPORTATION_TYPES,
 )
 from .filters import current_trip_arrival, trip_arrival_label
+from .polling import backoff_interval, effective_scan_interval, peak_factor
 from .sensor import _RESTORE_SKIP_ATTRS
 from .trip import TripOptionNotSupportedError, async_plan_trip
 
@@ -129,11 +130,15 @@ class TripDataUpdateCoordinator(DataUpdateCoordinator):
         active_entity: Optional[str] = None,
     ):
         """Initialize."""
+        # Raised to the provider's minimum (VRR, issue #123).
+        self._base_scan_interval = effective_scan_interval(provider, scan_interval)
+        # Failed requests in a row; drives the backoff.
+        self._failure_count = 0
         super().__init__(
             hass,
             _LOGGER,
             name=f"Trip {origin} → {destination}",
-            update_interval=timedelta(seconds=scan_interval),
+            update_interval=timedelta(seconds=self._base_scan_interval),
         )
         self.provider = provider
         self.origin = origin
@@ -234,7 +239,36 @@ class TripDataUpdateCoordinator(DataUpdateCoordinator):
             )
         return self._destination_cache[key]
 
+    def set_base_scan_interval(self, scan_interval: int) -> None:
+        """Apply a new configured interval, raised to the provider's minimum."""
+        self._base_scan_interval = effective_scan_interval(self.provider, scan_interval)
+        self._failure_count = 0
+        self.update_interval = timedelta(seconds=self._base_scan_interval)
+
+    def _next_interval(self, failed: bool) -> None:
+        """Back off after failures; otherwise poll at the base interval.
+
+        Providers with peak hours (VRR) are polled half as often during them.
+        """
+        if failed:
+            self._failure_count += 1
+            seconds = backoff_interval(self._base_scan_interval, self._failure_count)
+        else:
+            self._failure_count = 0
+            seconds = self._base_scan_interval * peak_factor(self.provider, dt_util.now())
+        self.update_interval = timedelta(seconds=seconds)
+
     async def _async_update_data(self) -> Optional[List[Dict[str, Any]]]:
+        """Fetch trip data and set the interval until the next fetch."""
+        try:
+            data = await self._async_fetch_trip()
+        except UpdateFailed:
+            self._next_interval(failed=True)
+            raise
+        self._next_interval(failed=False)
+        return data
+
+    async def _async_fetch_trip(self) -> Optional[List[Dict[str, Any]]]:
         """Fetch trip data."""
         # Paused by its active entity (issue #119): keep the last result and
         # make no request. Turning the entity on triggers a refresh.
@@ -672,7 +706,7 @@ class TripSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
             CONF_SCAN_INTERVAL,
             config_entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
         )
-        self.coordinator.update_interval = timedelta(seconds=scan_interval)
+        self.coordinator.set_base_scan_interval(scan_interval)
         self.coordinator.line_filter = _trip_line_filter(config_entry)
         self.coordinator.transport_types = _trip_transport_types(config_entry)
         self.coordinator.destination_entity = _entry_value(config_entry, CONF_TRIP_DESTINATION_ENTITY)

@@ -467,7 +467,7 @@ async def test_options_update_applies_walking_time_and_interval(hass: HomeAssist
     await sensor._async_update_listener(hass, updated_entry)
 
     assert coordinator.walking_time == 30
-    assert coordinator.update_interval == timedelta(seconds=300)
+    coordinator.set_base_scan_interval.assert_called_once_with(300)
     coordinator.async_request_refresh.assert_awaited_once()
 
 

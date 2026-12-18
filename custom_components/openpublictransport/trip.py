@@ -27,11 +27,13 @@ from openpublictransport import (
 from openpublictransport.providers import get_all_provider_ids, get_provider_class
 from openpublictransport.providers.hafas_mgate_base import HafasMgateBaseProvider
 
+from .const import VRR_EFA_BASE
+
 _LOGGER = logging.getLogger(__name__)
 
 # EFA Trip API base URLs (same as DM base URLs but different endpoint)
 EFA_TRIP_ENDPOINTS = {
-    "vrr": "https://openservice.vrr.de/static03/XML_TRIP_REQUEST2",
+    "vrr": f"{VRR_EFA_BASE}XML_TRIP_REQUEST2",
     "kvv": "https://projekte.kvv-efa.de/sl3-alone/XML_TRIP_REQUEST2",
     "hvv": "https://hvv.efa.de/efa/XML_TRIP_REQUEST2",
     "mvv": "https://efa.mvv-muenchen.de/ng/XML_TRIP_REQUEST2",

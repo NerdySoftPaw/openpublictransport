@@ -68,6 +68,8 @@ from .const import (
     CONF_STATION_ID,
     CONF_TRAFIKLAB_API_KEY,
     CONF_TRANSPORTATION_TYPES,
+    CONF_TRIP_ACTIVE_ENTITY,
+    CONF_TRIP_DESTINATION_ENTITY,
     CONF_USE_PROVIDER_LOGO,
     CONF_VBN_API_KEY,
     CONF_WALKING_TIME,
@@ -92,12 +94,16 @@ from .const import (
     PROVIDER_VRR,
     SECONDARY_API_KEY_PROVIDERS,
     TRANSPORTATION_TYPES,
+    TRIP_ACTIVE_ENTITY_DOMAINS,
+    TRIP_DESTINATION_ENTITY_DOMAINS,
 )
 from .filters import (
     filter_discriminator,
     filter_label,
     trip_arrival_discriminator,
     trip_arrival_label,
+    trip_dynamic_discriminator,
+    trip_dynamic_label,
     trip_via_discriminator,
 )
 from .trip import supports_trip_planning, via_support
@@ -1915,6 +1921,13 @@ class OpenPublicTransportConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  
                 vol.Optional(CONF_ARRIVAL_OFFSET, default=DEFAULT_ARRIVAL_OFFSET): vol.All(
                     int, vol.Range(min=0, max=120)
                 ),
+                # Dynamic trip (issue #119): both optional.
+                vol.Optional(CONF_TRIP_DESTINATION_ENTITY): EntitySelector(
+                    EntitySelectorConfig(domain=TRIP_DESTINATION_ENTITY_DOMAINS)
+                ),
+                vol.Optional(CONF_TRIP_ACTIVE_ENTITY): EntitySelector(
+                    EntitySelectorConfig(domain=TRIP_ACTIVE_ENTITY_DOMAINS)
+                ),
             }
         )
 
@@ -1957,6 +1970,9 @@ class OpenPublicTransportConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  
             if arrival_time_entity:
                 data[CONF_ARRIVAL_TIME_ENTITY] = arrival_time_entity
                 data[CONF_ARRIVAL_OFFSET] = user_input.get(CONF_ARRIVAL_OFFSET, DEFAULT_ARRIVAL_OFFSET)
+            for key in (CONF_TRIP_DESTINATION_ENTITY, CONF_TRIP_ACTIVE_ENTITY):
+                if user_input.get(key):
+                    data[key] = user_input[key]
 
             # Persist API key for providers that require one
             if self._api_key:
@@ -1986,7 +2002,16 @@ class OpenPublicTransportConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  
             unique_id = f"{self._provider}_trip_{origin.get('id', '')}_{dest.get('id', '')}"
             # A via stop and its stay make a different trip, so the same route
             # can be set up direct and via a stop side by side (issue #110).
-            suffix = "_".join(p for p in (trip_via_discriminator(data), trip_arrival_discriminator(data)) if p)
+            # A dynamic destination/active entity makes it a different trip too (#119).
+            suffix = "_".join(
+                p
+                for p in (
+                    trip_via_discriminator(data),
+                    trip_arrival_discriminator(data),
+                    trip_dynamic_discriminator(data),
+                )
+                if p
+            )
             if suffix:
                 unique_id = f"{unique_id}_{suffix}"
                 data[CONF_ENTRY_SUFFIX] = suffix
@@ -1999,7 +2024,7 @@ class OpenPublicTransportConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  
                 title = f"{title} via {via.get('name', '')}"
                 if self._trip_via_dwell:
                     title = f"{title} ({self._trip_via_dwell} min)"
-            label = trip_arrival_label(data)
+            label = ", ".join(p for p in (trip_dynamic_label(data), trip_arrival_label(data)) if p)
             if label:
                 title = f"{title} ({label})"
                 data[CONF_ENTRY_LABEL] = label
@@ -2347,6 +2372,12 @@ class OpenPublicTransportOptionsFlowHandler(config_entries.OptionsFlow):
         current_line_filter = self.config_entry.options.get(
             CONF_LINE_FILTER, self.config_entry.data.get(CONF_LINE_FILTER, "")
         )
+        current_destination_entity = self.config_entry.options.get(
+            CONF_TRIP_DESTINATION_ENTITY, self.config_entry.data.get(CONF_TRIP_DESTINATION_ENTITY)
+        )
+        current_active_entity = self.config_entry.options.get(
+            CONF_TRIP_ACTIVE_ENTITY, self.config_entry.data.get(CONF_TRIP_ACTIVE_ENTITY)
+        )
 
         schema = vol.Schema(
             {
@@ -2366,6 +2397,12 @@ class OpenPublicTransportOptionsFlowHandler(config_entries.OptionsFlow):
                 vol.Optional(CONF_ARRIVAL_OFFSET, default=current_arrival_offset): vol.All(
                     int, vol.Range(min=0, max=120)
                 ),
+                vol.Optional(
+                    CONF_TRIP_DESTINATION_ENTITY, description={"suggested_value": current_destination_entity}
+                ): EntitySelector(EntitySelectorConfig(domain=TRIP_DESTINATION_ENTITY_DOMAINS)),
+                vol.Optional(
+                    CONF_TRIP_ACTIVE_ENTITY, description={"suggested_value": current_active_entity}
+                ): EntitySelector(EntitySelectorConfig(domain=TRIP_ACTIVE_ENTITY_DOMAINS)),
             }
         )
 
@@ -2377,7 +2414,14 @@ class OpenPublicTransportOptionsFlowHandler(config_entries.OptionsFlow):
                     data_schema=schema,
                     errors={CONF_ARRIVAL_TIME: "invalid_arrival_time"},
                 )
-            data = {CONF_LINE_FILTER: "", CONF_ARRIVAL_TIME_ENTITY: "", **user_input}
+            # An emptied selector is simply missing from user_input; "" clears it.
+            data = {
+                CONF_LINE_FILTER: "",
+                CONF_ARRIVAL_TIME_ENTITY: "",
+                CONF_TRIP_DESTINATION_ENTITY: "",
+                CONF_TRIP_ACTIVE_ENTITY: "",
+                **user_input,
+            }
             data[CONF_ARRIVAL_TIME] = arrival_time
             return self.async_create_entry(title="", data=data)
 

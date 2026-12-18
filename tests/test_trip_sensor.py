@@ -487,6 +487,10 @@ def _mock_trip_coordinator(data=None):
     coordinator.origin_city = "Düsseldorf"
     coordinator.destination = "Köln Hbf"
     coordinator.destination_city = "Köln"
+    coordinator.destination_entity = None
+    coordinator.active_entity = None
+    coordinator.paused = False
+    coordinator.active_destination = ("Köln Hbf", "Köln", None)
     return coordinator
 
 

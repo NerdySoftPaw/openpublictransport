@@ -133,12 +133,16 @@
           "scan_interval": "Bijwerkinterval (seconden)",
           "arrival_time": "Target arrival time (HH:MM, optional)",
           "arrival_time_entity": "Entity for dynamic arrival time (optional)",
-          "arrival_offset_minutes": "Minutes to arrive before the entity's time"
+          "arrival_offset_minutes": "Minutes to arrive before the entity's time",
+          "trip_destination_entity": "Bestemming uit entiteit (optioneel)",
+          "trip_active_entity": "Alleen bijwerken als aan (optioneel)"
         },
         "data_description": {
           "arrival_time": "Instead of the next connection from now, find the latest connection that still arrives by this time (e.g. 07:45, 15 minutes before school starts). Empty = connection from now",
           "arrival_time_entity": "input_datetime or sensor whose value is read fresh on every update (e.g. for a timetable that changes daily). Takes priority over the fixed target arrival time",
-          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected"
+          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected",
+          "trip_destination_entity": "input_text, input_select, select, text of sensor. De waarde wordt als halte gezocht en vervangt de vaste bestemming zolang ze niet leeg is. Verandert ze, dan wordt de reis meteen opnieuw gepland",
+          "trip_active_entity": "input_boolean, binary_sensor, switch of schedule. Zolang de entiteit uit staat, doet de reis geen API-verzoeken en houdt het laatste resultaat. Aanzetten werkt meteen bij"
         }
       }
     },
@@ -188,7 +192,9 @@
           "favorite_lines": "Favoriete lijnen",
           "arrival_time": "Target arrival time (HH:MM, optional)",
           "arrival_time_entity": "Entity for dynamic arrival time (optional)",
-          "arrival_offset_minutes": "Minutes to arrive before the entity's time"
+          "arrival_offset_minutes": "Minutes to arrive before the entity's time",
+          "trip_destination_entity": "Bestemming uit entiteit (optioneel)",
+          "trip_active_entity": "Alleen bijwerken als aan (optioneel)"
         },
         "data_description": {
           "use_provider_logo": "Toon het logo van de aanbieder in plaats van het vervoerstypepictogram",
@@ -200,7 +206,9 @@
           "favorite_lines": "Lijnen die als eerste worden getoond, gescheiden door komma's (bijv. U79, RE5). Leeg = geen favorieten",
           "arrival_time": "Instead of the next connection from now, find the latest connection that still arrives by this time (e.g. 07:45, 15 minutes before school starts). Empty = connection from now",
           "arrival_time_entity": "input_datetime or sensor whose value is read fresh on every update (e.g. for a timetable that changes daily). Takes priority over the fixed target arrival time",
-          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected"
+          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected",
+          "trip_destination_entity": "input_text, input_select, select, text of sensor. De waarde wordt als halte gezocht en vervangt de vaste bestemming zolang ze niet leeg is. Verandert ze, dan wordt de reis meteen opnieuw gepland",
+          "trip_active_entity": "input_boolean, binary_sensor, switch of schedule. Zolang de entiteit uit staat, doet de reis geen API-verzoeken en houdt het laatste resultaat. Aanzetten werkt meteen bij"
         }
       }
     }

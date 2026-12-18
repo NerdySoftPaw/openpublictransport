@@ -10,11 +10,13 @@ from typing import Any, Dict, List, Optional
 
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import HomeAssistant
+from homeassistant.const import STATE_OFF, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -25,6 +27,7 @@ from openpublictransport import (
     AuthenticationError,
     OpenPublicTransportError,
 )
+from openpublictransport.providers import get_provider
 
 from .const import (
     CONF_ARRIVAL_OFFSET,
@@ -37,6 +40,8 @@ from .const import (
     CONF_OTP_CUSTOM_API_KEY,
     CONF_SCAN_INTERVAL,
     CONF_TRANSPORTATION_TYPES,
+    CONF_TRIP_ACTIVE_ENTITY,
+    CONF_TRIP_DESTINATION_ENTITY,
     CONF_VBN_API_KEY,
     CONF_WALKING_TIME,
     DEFAULT_ARRIVAL_OFFSET,
@@ -73,6 +78,11 @@ def _trip_line_filter(config_entry: ConfigEntry) -> set[str]:
     """Return the entry's line filter, lowercased; empty means "every line"."""
     raw = config_entry.options.get(CONF_LINE_FILTER, config_entry.data.get(CONF_LINE_FILTER, ""))
     return {line.strip().lower() for line in str(raw or "").split(",") if line.strip()}
+
+
+def _entry_value(config_entry: ConfigEntry, key: str) -> Optional[str]:
+    """An optional entity setting; options win, an emptied field clears it."""
+    return config_entry.options.get(key, config_entry.data.get(key)) or None
 
 
 def _trip_transport_types(config_entry: ConfigEntry) -> set[str]:
@@ -115,6 +125,8 @@ class TripDataUpdateCoordinator(DataUpdateCoordinator):
         via_city: Optional[str] = None,
         via_id: Optional[str] = None,
         via_dwell_minutes: int = 0,
+        destination_entity: Optional[str] = None,
+        active_entity: Optional[str] = None,
     ):
         """Initialize."""
         super().__init__(
@@ -160,9 +172,77 @@ class TripDataUpdateCoordinator(DataUpdateCoordinator):
         # Mirrors PublicTransportDataUpdateCoordinator so diagnostics can report
         # it for trip entries too (issue #58).
         self.last_update_success_time: Optional[datetime] = None
+        # Dynamic trips (issue #119). destination_entity's state, when it has
+        # one, replaces the configured destination; the configured one is the
+        # fallback. While active_entity is off, no request is made at all.
+        self.destination_entity = destination_entity or None
+        self.active_entity = active_entity or None
+        self.paused = False
+        # The destination the last refresh planned to (name, city, id).
+        self.active_destination: tuple[str, str, Optional[str]] = (destination, destination_city, dest_id)
+        # Search text → resolved stop, so an unchanged entity costs no search.
+        self._destination_cache: Dict[str, tuple[str, str, Optional[str]]] = {}
+
+    def is_active(self) -> bool:
+        """False only while the active entity is explicitly off.
+
+        A missing or unavailable entity keeps polling: a broken helper should
+        not silently freeze the trip.
+        """
+        if not self.active_entity:
+            return True
+        state = self.hass.states.get(self.active_entity)
+        return state is None or state.state != STATE_OFF
+
+    async def _resolve_destination(self) -> tuple[str, str, Optional[str]]:
+        """Return (name, city, id) of the stop to plan to on this refresh.
+
+        Reads destination_entity's state and looks it up with the provider's
+        stop search (first match wins, cached per text). An empty or
+        unavailable entity falls back to the configured destination.
+        """
+        configured = (self.destination, self.destination_city, self.dest_id)
+        if not self.destination_entity:
+            return configured
+        state = self.hass.states.get(self.destination_entity)
+        text = str(state.state).strip() if state is not None else ""
+        if not text or text in (STATE_UNKNOWN, STATE_UNAVAILABLE):
+            _LOGGER.debug(
+                "Trip %s: %s has no usable state, using the configured destination",
+                self.origin,
+                self.destination_entity,
+            )
+            return configured
+        key = text.casefold()
+        if key not in self._destination_cache:
+            provider = get_provider(
+                self.provider, async_get_clientsession(self.hass), api_key=self.api_key, custom_url=self.custom_url
+            )
+            if provider is None:
+                raise UpdateFailed(f"{self.provider}: provider not available")
+            try:
+                stops = await provider.search_stops(text)
+            except OpenPublicTransportError as err:
+                raise UpdateFailed(f"{self.provider}: stop search for {text!r} failed ({err})") from err
+            if not stops:
+                raise UpdateFailed(f"{self.provider}: no stop found for {text!r} from {self.destination_entity}")
+            stop = stops[0]
+            self._destination_cache[key] = (
+                str(stop.get("name") or text),
+                str(stop.get("place") or ""),
+                str(stop.get("id") or "") or None,
+            )
+        return self._destination_cache[key]
 
     async def _async_update_data(self) -> Optional[List[Dict[str, Any]]]:
         """Fetch trip data."""
+        # Paused by its active entity (issue #119): keep the last result and
+        # make no request. Turning the entity on triggers a refresh.
+        self.paused = not self.is_active()
+        if self.paused:
+            return self.data
+        destination, destination_city, dest_id = await self._resolve_destination()
+        self.active_destination = (destination, destination_city, dest_id)
         # Ask for connections the traveller can still reach: with a walking time
         # configured, the first one that counts leaves that many minutes from now.
         # Without one, pass None so the provider anchors on its own clock.
@@ -186,11 +266,11 @@ class TripDataUpdateCoordinator(DataUpdateCoordinator):
                 self.provider,
                 self.origin,
                 self.origin_city,
-                self.destination,
-                self.destination_city,
+                destination,
+                destination_city,
                 departure_time=None if target_arrival else earliest,
                 origin_id=self.origin_id,
-                dest_id=self.dest_id,
+                dest_id=dest_id,
                 api_key=self.api_key,
                 custom_url=self.custom_url,
                 arrival_time=target_arrival,
@@ -502,6 +582,8 @@ async def async_setup_trip_entry(
         via_city=config_entry.data.get(CONF_TRIP_VIA_CITY),
         via_id=config_entry.data.get(CONF_TRIP_VIA_ID),
         via_dwell_minutes=config_entry.data.get(CONF_TRIP_VIA_DWELL, 0),
+        destination_entity=_entry_value(config_entry, CONF_TRIP_DESTINATION_ENTITY),
+        active_entity=_entry_value(config_entry, CONF_TRIP_ACTIVE_ENTITY),
     )
 
     config_entry.runtime_data = coordinator
@@ -544,6 +626,7 @@ class TripSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
         self._attr_icon = "mdi:routes"
         self._restored_state: str | None = None
         self._restored_attributes: dict[str, Any] = {}
+        self._unsub_dynamic = None
 
         provider = coordinator.provider
 
@@ -583,8 +666,38 @@ class TripSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
         self.coordinator.update_interval = timedelta(seconds=scan_interval)
         self.coordinator.line_filter = _trip_line_filter(config_entry)
         self.coordinator.transport_types = _trip_transport_types(config_entry)
+        self.coordinator.destination_entity = _entry_value(config_entry, CONF_TRIP_DESTINATION_ENTITY)
+        self.coordinator.active_entity = _entry_value(config_entry, CONF_TRIP_ACTIVE_ENTITY)
+        self._track_dynamic_entities()
 
         await self.coordinator.async_request_refresh()
+
+    def _track_dynamic_entities(self) -> None:
+        """Refresh as soon as the destination or active entity changes (issue #119)."""
+        if self._unsub_dynamic is not None:
+            self._unsub_dynamic()
+            self._unsub_dynamic = None
+        if self.hass is None:
+            return
+        watched = [e for e in (self.coordinator.destination_entity, self.coordinator.active_entity) if e]
+        if watched:
+            self._unsub_dynamic = async_track_state_change_event(self.hass, watched, self._async_dynamic_changed)
+
+    @callback
+    def _async_dynamic_changed(self, event: Event[EventStateChangedData]) -> None:
+        old, new = event.data.get("old_state"), event.data.get("new_state")
+        if old is not None and new is not None and old.state == new.state:
+            return  # attribute-only change
+        self.hass.async_create_task(self.coordinator.async_request_refresh())
+
+    def _dynamic_attrs(self) -> dict[str, Any]:
+        return _dynamic_trip_attrs(self.coordinator)
+
+    async def async_will_remove_from_hass(self) -> None:
+        if self._unsub_dynamic is not None:
+            self._unsub_dynamic()
+            self._unsub_dynamic = None
+        await super().async_will_remove_from_hass()
 
     async def async_added_to_hass(self) -> None:
         """Restore the last trip so the sensor isn't blank right after a restart.
@@ -594,6 +707,7 @@ class TripSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
         stale connection.
         """
         await super().async_added_to_hass()
+        self._track_dynamic_entities()
         if self.coordinator.data is not None:
             return
         last_state = await self.async_get_last_state()
@@ -628,9 +742,9 @@ class TripSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
         """Return trip details as attributes."""
         journeys = self.coordinator.data
         if journeys is None and self._restored_attributes:
-            return self._restored_attributes
+            return {**self._restored_attributes, **self._dynamic_attrs()}
         if not journeys:
-            return {}
+            return self._dynamic_attrs()
 
         best = journeys[0]
         attrs = {
@@ -650,8 +764,9 @@ class TripSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
             "legs": best.get("legs", []),
             "alternative_journeys": len(journeys) - 1,
             "origin": f"{self.coordinator.origin}, {self.coordinator.origin_city}",
-            "destination": f"{self.coordinator.destination}, {self.coordinator.destination_city}",
+            "destination": ", ".join(p for p in self.coordinator.active_destination[:2] if p),
         }
+        attrs.update(self._dynamic_attrs())
         # The time of the last real answer from the provider (card#18).
         if self.coordinator.last_update_success_time is not None:
             attrs["last_fetched"] = self.coordinator.last_update_success_time.isoformat()
@@ -683,6 +798,17 @@ class TripSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
             ]
 
         return attrs
+
+
+def _dynamic_trip_attrs(coordinator: "TripDataUpdateCoordinator") -> dict[str, Any]:
+    """Attributes of a dynamic trip (issue #119); empty for a plain one."""
+    attrs: dict[str, Any] = {}
+    if coordinator.destination_entity:
+        attrs["destination_entity"] = coordinator.destination_entity
+    if coordinator.active_entity:
+        attrs["active_entity"] = coordinator.active_entity
+        attrs["paused"] = coordinator.paused
+    return attrs
 
 
 def _minutes_until(journey: Dict[str, Any]) -> Optional[int]:

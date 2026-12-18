@@ -40,6 +40,12 @@ CONF_ARRIVAL_TIME = "arrival_time"
 # lesson gets moved. Read fresh on every poll; overrides CONF_ARRIVAL_TIME
 # when both are set and the entity resolves to a valid time.
 CONF_ARRIVAL_TIME_ENTITY = "arrival_time_entity"
+# Dynamic trips (issue #119): the destination comes from an entity's state, and
+# polling only runs while an "active" entity is on.
+CONF_TRIP_DESTINATION_ENTITY = "trip_destination_entity"
+CONF_TRIP_ACTIVE_ENTITY = "trip_active_entity"
+TRIP_DESTINATION_ENTITY_DOMAINS = ["input_text", "input_select", "select", "text", "sensor"]
+TRIP_ACTIVE_ENTITY_DOMAINS = ["input_boolean", "binary_sensor", "switch", "schedule"]
 # Minutes to arrive before the time supplied by CONF_ARRIVAL_TIME_ENTITY
 # (e.g. 15 minutes before the first lesson). Only applied to the entity path —
 # CONF_ARRIVAL_TIME is already the exact target arrival.

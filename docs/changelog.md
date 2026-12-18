@@ -1,5 +1,26 @@
 # Changelog
 
+## v2026.12.2 — VRR on OpenService, gentler polling
+
+### Changed
+
+- **VRR uses the OpenService directory** ([#123](https://github.com/NerdySoftPaw/openpublictransport/issues/123),
+  [#130](https://github.com/NerdySoftPaw/openpublictransport/pull/130)) — VRR asked us not to use the directory
+  `static03`. Departures, stop search and trips now go to `https://openservice.vrr.de/openservice/`. We are in
+  contact with VRR's open data team about a production endpoint; the integration will switch to it in an update.
+  Existing VRR entries keep working without changes. See [VRR](providers/vrr.md).
+- **VRR is polled less often** — at most once a minute (a shorter scan interval is raised to 60 seconds) and half
+  as often during rush hours, 7–9 and 15–18 local time.
+
+### New
+
+- **Backoff after failed requests, for every provider** — after each failed request in a row the integration
+  waits twice as long as before (2×, 4×, 8× the scan interval, up to 15 minutes), for departure boards and trips.
+  The next successful request returns to the normal interval. Authentication errors still go straight to
+  re-authentication.
+
+Requires `python-openpublictransport` 0.3.6.
+
 ## v2026.12.1 — Cleaner names
 
 ### Fixed

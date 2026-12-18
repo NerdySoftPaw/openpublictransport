@@ -658,7 +658,12 @@ class MultiProviderSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
             return
 
         # Cache frequently accessed values
-        station_name = f"{self.coordinator.place_dm} - {self.coordinator.name_dm}"
+        # " - Stop" when the provider gave no place (EFA names often carry it already)
+        station_name = " - ".join(
+            str(part).strip()
+            for part in (self.coordinator.place_dm, self.coordinator.name_dm)
+            if str(part or "").strip()
+        )
         station_id = self.coordinator.station_id
 
         if not stop_events:

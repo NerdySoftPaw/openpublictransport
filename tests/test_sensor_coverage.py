@@ -260,3 +260,20 @@ async def test_async_update_listener_empty_favorite_lines(hass: HomeAssistant):
 
     await sensor._async_update_listener(hass, new_entry)
     assert sensor._favorite_lines == set()
+
+
+def test_station_name_without_place_has_no_leading_dash(hass: HomeAssistant):
+    """EFA stop names often carry the place already; place_dm is then empty."""
+    coordinator = _make_mock_coordinator()
+    coordinator.place_dm = ""
+    coordinator.name_dm = "Rastatt, Bernhardusbrunnen"
+    coordinator.provider_instance.parse_departure.side_effect = [_make_departure()]
+    sensor = MultiProviderSensor(coordinator, _make_entry(), ["tram"])
+    sensor.hass = hass
+    sensor._process_departure_data({"stopEvents": [{}]})
+    assert sensor._attributes["station_name"] == "Rastatt, Bernhardusbrunnen"
+    coordinator.place_dm = "Düsseldorf"
+    coordinator.name_dm = "Hauptbahnhof"
+    coordinator.provider_instance.parse_departure.side_effect = [_make_departure()]
+    sensor._process_departure_data({"stopEvents": [{}]})
+    assert sensor._attributes["station_name"] == "Düsseldorf - Hauptbahnhof"

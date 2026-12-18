@@ -204,3 +204,34 @@ def test_dynamic_discriminator_and_label():
     b = trip_dynamic_discriminator({CONF_TRIP_DESTINATION_ENTITY: "input_text.ziel", CONF_TRIP_ACTIVE_ENTITY: "x.y"})
     assert a and b and a != b
     assert trip_dynamic_label({CONF_TRIP_DESTINATION_ENTITY: "input_text.ziel"}) == "to input_text.ziel"
+
+
+# ── names without a city (cosmetics) ──────────────────────────────────────────
+
+
+async def test_names_have_no_dangling_comma_without_city(hass: HomeAssistant):
+    from custom_components.openpublictransport.trip_sensor import trip_device_name
+
+    coordinator = TripDataUpdateCoordinator(
+        hass,
+        provider="kvv",
+        origin="Rastatt, Bernhardusbrunnen",
+        origin_city="",
+        destination="Karlsruhe, Hauptfriedhof",
+        destination_city="",
+    )
+    assert trip_device_name(coordinator) == "Rastatt, Bernhardusbrunnen → Karlsruhe, Hauptfriedhof"
+    sensor = TripSensor(coordinator, MockConfigEntry(domain=DOMAIN, data={CONF_IS_TRIP: True}))
+    coordinator.data = JOURNEYS
+    attrs = sensor.extra_state_attributes
+    assert attrs["origin"] == "Rastatt, Bernhardusbrunnen"
+    assert attrs["destination"] == "Karlsruhe, Hauptfriedhof"
+
+
+async def test_coordinator_name_follows_dynamic_destination(hass: HomeAssistant):
+    hass.states.async_set("input_text.ziel", "Essen Hbf")
+    coordinator = _coordinator(hass, destination_entity="input_text.ziel")
+    provider = _provider([{"id": "de:05113:9289", "name": "Essen Hbf", "place": "Essen"}])
+    with patch(PLAN, new_callable=AsyncMock, return_value=JOURNEYS), patch(GET_PROVIDER, return_value=provider):
+        await coordinator._async_update_data()
+    assert coordinator.name == "Trip Düsseldorf Hbf → Essen Hbf"

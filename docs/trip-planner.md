@@ -287,6 +287,55 @@ stop as `via` and the stay as `via_dwell_minutes`.
     stop once the stay is over, and joins them. A trip with a dwell time therefore costs two
     requests per update.
 
+## Dynamic Trips
+
+One trip entry can serve **changing destinations**, and it can **stop polling** while nobody
+needs it. Both are optional fields, at setup and under **Configure** on the trip entry:
+
+| Option | Meaning |
+|--------|---------|
+| **Destination from entity** | An `input_text`, `input_select`, `select`, `text` or `sensor`. Its value is searched as a stop with the provider's stop search (the first match wins) and replaces the destination you picked at setup. While it is empty or unavailable, the configured destination is used. |
+| **Only update while on** | An `input_boolean`, `binary_sensor`, `switch` or `schedule`. While it is `off`, the trip makes **no requests** and keeps its last result. If the entity is missing or unavailable, the trip keeps polling. |
+
+A change of either entity updates the trip right away; you do not have to wait for the next
+poll. Each new destination text costs one stop search, after that it is cached. A text the
+provider cannot find makes the sensor unavailable with a log message naming the text.
+
+The sensor shows the destination it is planning to in `destination`, plus `destination_entity`,
+`active_entity` and `paused`.
+
+!!! tip "Use the name the stop search finds"
+    The text is searched exactly as entered, so use names the config flow would find too, e.g.
+    `Essen Hbf` or `Düsseldorf, Flughafen`. With an `input_select` you control the exact names.
+
+### Example: one trip for every destination, only on weekday mornings
+
+```yaml
+input_select:
+  trip_destination:
+    name: Trip destination
+    options:
+      - "Essen Hbf"
+      - "Düsseldorf Hbf"
+      - "Köln Hbf"
+
+schedule:
+  commute:
+    name: Commute
+    monday: [{ from: "06:30:00", to: "09:00:00" }]
+    tuesday: [{ from: "06:30:00", to: "09:00:00" }]
+    wednesday: [{ from: "06:30:00", to: "09:00:00" }]
+    thursday: [{ from: "06:30:00", to: "09:00:00" }]
+    friday: [{ from: "06:30:00", to: "09:00:00" }]
+```
+
+Add a trip from your home stop to any of the three, then set **Destination from entity** to
+`input_select.trip_destination` and **Only update while on** to `schedule.commute`. Outside the
+schedule the trip makes no requests; changing the select plans the new trip at once.
+
+For a one-off check without any polling at all, use the [`plan_trip`](#using-the-plan_trip-service)
+action instead.
+
 ## Filtering Connections
 
 The **line filter** and the **transportation types** selector (**Configure** on the trip entry)

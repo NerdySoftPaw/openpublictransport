@@ -176,6 +176,10 @@ def _coordinator() -> MagicMock:
     coordinator.origin_city = "Düsseldorf"
     coordinator.destination = "Hbf"
     coordinator.destination_city = "Köln"
+    coordinator.destination_entity = None
+    coordinator.active_entity = None
+    coordinator.paused = False
+    coordinator.active_destination = ("Köln Hbf", "Köln", None)
     return coordinator
 
 

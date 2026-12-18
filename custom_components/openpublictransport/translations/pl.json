@@ -133,12 +133,16 @@
           "scan_interval": "Częstotliwość aktualizacji (sekundy)",
           "arrival_time": "Target arrival time (HH:MM, optional)",
           "arrival_time_entity": "Entity for dynamic arrival time (optional)",
-          "arrival_offset_minutes": "Minutes to arrive before the entity's time"
+          "arrival_offset_minutes": "Minutes to arrive before the entity's time",
+          "trip_destination_entity": "Cel z encji (opcjonalnie)",
+          "trip_active_entity": "Aktualizuj tylko gdy włączone (opcjonalnie)"
         },
         "data_description": {
           "arrival_time": "Instead of the next connection from now, find the latest connection that still arrives by this time (e.g. 07:45, 15 minutes before school starts). Empty = connection from now",
           "arrival_time_entity": "input_datetime or sensor whose value is read fresh on every update (e.g. for a timetable that changes daily). Takes priority over the fixed target arrival time",
-          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected"
+          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected",
+          "trip_destination_entity": "input_text, input_select, select, text lub sensor. Jej wartość jest wyszukiwana jako przystanek i zastępuje stały cel, dopóki nie jest pusta. Gdy się zmieni, podróż jest od razu planowana ponownie",
+          "trip_active_entity": "input_boolean, binary_sensor, switch lub schedule. Gdy encja jest wyłączona, podróż nie odpytuje API i zachowuje ostatni wynik. Włączenie od razu odświeża"
         }
       }
     },
@@ -188,7 +192,9 @@
           "favorite_lines": "Ulubione linie",
           "arrival_time": "Target arrival time (HH:MM, optional)",
           "arrival_time_entity": "Entity for dynamic arrival time (optional)",
-          "arrival_offset_minutes": "Minutes to arrive before the entity's time"
+          "arrival_offset_minutes": "Minutes to arrive before the entity's time",
+          "trip_destination_entity": "Cel z encji (opcjonalnie)",
+          "trip_active_entity": "Aktualizuj tylko gdy włączone (opcjonalnie)"
         },
         "data_description": {
           "use_provider_logo": "Pokaż logo dostawcy zamiast ikony rodzaju transportu",
@@ -200,7 +206,9 @@
           "favorite_lines": "Linie wyświetlane na początku, oddzielone przecinkami (np. U79, RE5). Puste = brak ulubionych",
           "arrival_time": "Instead of the next connection from now, find the latest connection that still arrives by this time (e.g. 07:45, 15 minutes before school starts). Empty = connection from now",
           "arrival_time_entity": "input_datetime or sensor whose value is read fresh on every update (e.g. for a timetable that changes daily). Takes priority over the fixed target arrival time",
-          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected"
+          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected",
+          "trip_destination_entity": "input_text, input_select, select, text lub sensor. Jej wartość jest wyszukiwana jako przystanek i zastępuje stały cel, dopóki nie jest pusta. Gdy się zmieni, podróż jest od razu planowana ponownie",
+          "trip_active_entity": "input_boolean, binary_sensor, switch lub schedule. Gdy encja jest wyłączona, podróż nie odpytuje API i zachowuje ostatni wynik. Włączenie od razu odświeża"
         }
       }
     }

@@ -133,12 +133,16 @@
           "scan_interval": "Intervalle de mise à jour (secondes)",
           "arrival_time": "Target arrival time (HH:MM, optional)",
           "arrival_time_entity": "Entity for dynamic arrival time (optional)",
-          "arrival_offset_minutes": "Minutes to arrive before the entity's time"
+          "arrival_offset_minutes": "Minutes to arrive before the entity's time",
+          "trip_destination_entity": "Destination depuis une entité (facultatif)",
+          "trip_active_entity": "Mettre à jour uniquement si activé (facultatif)"
         },
         "data_description": {
           "arrival_time": "Instead of the next connection from now, find the latest connection that still arrives by this time (e.g. 07:45, 15 minutes before school starts). Empty = connection from now",
           "arrival_time_entity": "input_datetime or sensor whose value is read fresh on every update (e.g. for a timetable that changes daily). Takes priority over the fixed target arrival time",
-          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected"
+          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected",
+          "trip_destination_entity": "input_text, input_select, select, text ou sensor. Sa valeur est recherchée comme arrêt et remplace la destination fixe tant qu'elle n'est pas vide. Lorsqu'elle change, le trajet est recalculé immédiatement",
+          "trip_active_entity": "input_boolean, binary_sensor, switch ou schedule. Tant qu'elle est désactivée, le trajet n'interroge pas l'API et garde son dernier résultat. L'activer déclenche une mise à jour immédiate"
         }
       }
     },
@@ -188,7 +192,9 @@
           "favorite_lines": "Lignes favorites",
           "arrival_time": "Target arrival time (HH:MM, optional)",
           "arrival_time_entity": "Entity for dynamic arrival time (optional)",
-          "arrival_offset_minutes": "Minutes to arrive before the entity's time"
+          "arrival_offset_minutes": "Minutes to arrive before the entity's time",
+          "trip_destination_entity": "Destination depuis une entité (facultatif)",
+          "trip_active_entity": "Mettre à jour uniquement si activé (facultatif)"
         },
         "data_description": {
           "use_provider_logo": "Afficher le logo du fournisseur au lieu de l'icône du type de transport",
@@ -200,7 +206,9 @@
           "favorite_lines": "Lignes à afficher en premier, séparées par des virgules (ex. U79, RE5). Vide = pas de favoris",
           "arrival_time": "Instead of the next connection from now, find the latest connection that still arrives by this time (e.g. 07:45, 15 minutes before school starts). Empty = connection from now",
           "arrival_time_entity": "input_datetime or sensor whose value is read fresh on every update (e.g. for a timetable that changes daily). Takes priority over the fixed target arrival time",
-          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected"
+          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected",
+          "trip_destination_entity": "input_text, input_select, select, text ou sensor. Sa valeur est recherchée comme arrêt et remplace la destination fixe tant qu'elle n'est pas vide. Lorsqu'elle change, le trajet est recalculé immédiatement",
+          "trip_active_entity": "input_boolean, binary_sensor, switch ou schedule. Tant qu'elle est désactivée, le trajet n'interroge pas l'API et garde son dernier résultat. L'activer déclenche une mise à jour immédiate"
         }
       }
     }

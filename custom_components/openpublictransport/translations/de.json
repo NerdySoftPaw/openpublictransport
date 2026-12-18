@@ -133,12 +133,16 @@
           "scan_interval": "Update-Intervall (Sekunden)",
           "arrival_time": "Ziel-Ankunftszeit (HH:MM, optional)",
           "arrival_time_entity": "Entity für dynamische Ankunftszeit (optional)",
-          "arrival_offset_minutes": "Minuten vor der Entity-Zeit ankommen"
+          "arrival_offset_minutes": "Minuten vor der Entity-Zeit ankommen",
+          "trip_destination_entity": "Ziel aus Entity (optional)",
+          "trip_active_entity": "Nur aktualisieren, wenn eingeschaltet (optional)"
         },
         "data_description": {
           "arrival_time": "Statt der nächsten Verbindung ab jetzt wird die späteste Verbindung gesucht, die bis zu dieser Uhrzeit ankommt (z.B. 07:45, 15 Minuten vor Schulbeginn). Leer = Verbindung ab jetzt",
           "arrival_time_entity": "input_datetime oder sensor, deren Wert bei jeder Aktualisierung neu gelesen wird (z.B. für einen Stundenplan, der sich täglich ändert). Hat Vorrang vor der festen Ziel-Ankunftszeit",
-          "arrival_offset_minutes": "Wird von der Zeit der oben gewählten Entity abgezogen, z.B. 15 Minuten vor Unterrichtsbeginn. Nur relevant, wenn eine Entity gewählt ist"
+          "arrival_offset_minutes": "Wird von der Zeit der oben gewählten Entity abgezogen, z.B. 15 Minuten vor Unterrichtsbeginn. Nur relevant, wenn eine Entity gewählt ist",
+          "trip_destination_entity": "input_text, input_select, select, text oder sensor. Ihr Wert wird als Haltestelle gesucht und ersetzt das feste Ziel, solange er nicht leer ist. Ändert er sich, wird sofort neu geplant",
+          "trip_active_entity": "input_boolean, binary_sensor, switch oder schedule. Ist die Entity aus, fragt der Trip die API nicht ab und behält das letzte Ergebnis. Beim Einschalten wird sofort aktualisiert"
         }
       },
       "reauth_confirm": {
@@ -207,7 +211,9 @@
           "favorite_lines": "Favoriten-Linien",
           "arrival_time": "Ziel-Ankunftszeit (HH:MM, optional)",
           "arrival_time_entity": "Entity für dynamische Ankunftszeit (optional)",
-          "arrival_offset_minutes": "Minuten vor der Entity-Zeit ankommen"
+          "arrival_offset_minutes": "Minuten vor der Entity-Zeit ankommen",
+          "trip_destination_entity": "Ziel aus Entity (optional)",
+          "trip_active_entity": "Nur aktualisieren, wenn eingeschaltet (optional)"
         },
         "data_description": {
           "use_provider_logo": "Zeige das Anbieter-Logo anstelle des Verkehrsmittel-Icons",
@@ -219,7 +225,9 @@
           "favorite_lines": "Kommagetrennte Linien, die zuerst angezeigt werden (z.B. U79, RE5). Leer = keine Favoriten",
           "arrival_time": "Statt der nächsten Verbindung ab jetzt wird die späteste Verbindung gesucht, die bis zu dieser Uhrzeit ankommt (z.B. 07:45, 15 Minuten vor Schulbeginn). Leer = Verbindung ab jetzt",
           "arrival_time_entity": "input_datetime oder sensor, deren Wert bei jeder Aktualisierung neu gelesen wird (z.B. für einen Stundenplan, der sich täglich ändert). Hat Vorrang vor der festen Ziel-Ankunftszeit",
-          "arrival_offset_minutes": "Wird von der Zeit der oben gewählten Entity abgezogen, z.B. 15 Minuten vor Unterrichtsbeginn. Nur relevant, wenn eine Entity gewählt ist"
+          "arrival_offset_minutes": "Wird von der Zeit der oben gewählten Entity abgezogen, z.B. 15 Minuten vor Unterrichtsbeginn. Nur relevant, wenn eine Entity gewählt ist",
+          "trip_destination_entity": "input_text, input_select, select, text oder sensor. Ihr Wert wird als Haltestelle gesucht und ersetzt das feste Ziel, solange er nicht leer ist. Ändert er sich, wird sofort neu geplant",
+          "trip_active_entity": "input_boolean, binary_sensor, switch oder schedule. Ist die Entity aus, fragt der Trip die API nicht ab und behält das letzte Ergebnis. Beim Einschalten wird sofort aktualisiert"
         }
       }
     }

@@ -133,12 +133,16 @@
           "scan_interval": "Uppdateringsintervall (sekunder)",
           "arrival_time": "Target arrival time (HH:MM, optional)",
           "arrival_time_entity": "Entity for dynamic arrival time (optional)",
-          "arrival_offset_minutes": "Minutes to arrive before the entity's time"
+          "arrival_offset_minutes": "Minutes to arrive before the entity's time",
+          "trip_destination_entity": "Destination från entitet (valfritt)",
+          "trip_active_entity": "Uppdatera bara när på (valfritt)"
         },
         "data_description": {
           "arrival_time": "Instead of the next connection from now, find the latest connection that still arrives by this time (e.g. 07:45, 15 minutes before school starts). Empty = connection from now",
           "arrival_time_entity": "input_datetime or sensor whose value is read fresh on every update (e.g. for a timetable that changes daily). Takes priority over the fixed target arrival time",
-          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected"
+          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected",
+          "trip_destination_entity": "input_text, input_select, select, text eller sensor. Värdet söks som hållplats och ersätter den fasta destinationen så länge det inte är tomt. När det ändras planeras resan om direkt",
+          "trip_active_entity": "input_boolean, binary_sensor, switch eller schedule. När den är av gör resan inga API-anrop och behåller sitt senaste resultat. Att slå på den uppdaterar direkt"
         }
       }
     },
@@ -188,7 +192,9 @@
           "favorite_lines": "Favoritlinjer",
           "arrival_time": "Target arrival time (HH:MM, optional)",
           "arrival_time_entity": "Entity for dynamic arrival time (optional)",
-          "arrival_offset_minutes": "Minutes to arrive before the entity's time"
+          "arrival_offset_minutes": "Minutes to arrive before the entity's time",
+          "trip_destination_entity": "Destination från entitet (valfritt)",
+          "trip_active_entity": "Uppdatera bara när på (valfritt)"
         },
         "data_description": {
           "use_provider_logo": "Visa leverantörens logotyp istället för transporttypens ikon",
@@ -200,7 +206,9 @@
           "favorite_lines": "Linjer som visas först, kommaseparerade (t.ex. U79, RE5). Tomt = inga favoriter",
           "arrival_time": "Instead of the next connection from now, find the latest connection that still arrives by this time (e.g. 07:45, 15 minutes before school starts). Empty = connection from now",
           "arrival_time_entity": "input_datetime or sensor whose value is read fresh on every update (e.g. for a timetable that changes daily). Takes priority over the fixed target arrival time",
-          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected"
+          "arrival_offset_minutes": "Subtracted from the time of the entity selected above, e.g. 15 minutes before class starts. Only relevant when an entity is selected",
+          "trip_destination_entity": "input_text, input_select, select, text eller sensor. Värdet söks som hållplats och ersätter den fasta destinationen så länge det inte är tomt. När det ändras planeras resan om direkt",
+          "trip_active_entity": "input_boolean, binary_sensor, switch eller schedule. När den är av gör resan inga API-anrop och behåller sitt senaste resultat. Att slå på den uppdaterar direkt"
         }
       }
     }

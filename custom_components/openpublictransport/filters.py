@@ -17,6 +17,8 @@ from .const import (
     CONF_DESTINATION_FILTER,
     CONF_LINE_FILTER,
     CONF_PLATFORM_FILTER,
+    CONF_TRIP_ACTIVE_ENTITY,
+    CONF_TRIP_DESTINATION_ENTITY,
 )
 
 # The filters that make two entries for one station genuinely different,
@@ -148,6 +150,26 @@ def trip_via_discriminator(source: Mapping[str, Any]) -> str:
         return ""
     fingerprint = f"via={via_id}|dwell={int(source.get('trip_via_dwell_minutes') or 0)}"
     return hashlib.sha1(fingerprint.encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
+
+
+def trip_dynamic_discriminator(source: Mapping[str, Any]) -> str:
+    """Return a stable short id for a dynamic trip's entities, "" when static.
+
+    Frozen into ``entry.data`` like the other trip discriminators, so the same
+    route can exist as a fixed and as a dynamic trip side by side (issue #119).
+    """
+    destination_entity = str(source.get(CONF_TRIP_DESTINATION_ENTITY) or "").strip().casefold()
+    active_entity = str(source.get(CONF_TRIP_ACTIVE_ENTITY) or "").strip().casefold()
+    if not destination_entity and not active_entity:
+        return ""
+    fingerprint = f"destination={destination_entity}|active={active_entity}"
+    return hashlib.sha1(fingerprint.encode("utf-8"), usedforsecurity=False).hexdigest()[:8]
+
+
+def trip_dynamic_label(source: Mapping[str, Any]) -> str:
+    """Return a short human-readable form of a dynamic trip, "" when static."""
+    destination_entity = str(source.get(CONF_TRIP_DESTINATION_ENTITY) or "").strip()
+    return f"to {destination_entity}" if destination_entity else ""
 
 
 def trip_arrival_label(source: Mapping[str, Any]) -> str:

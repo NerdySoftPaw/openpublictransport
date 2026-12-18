@@ -12,7 +12,7 @@ BVG is the main public transport operator for Berlin and the surrounding Branden
 
 | Property | Value |
 |----------|-------|
-| **Base URL** | `https://v6.vbb.transport.rest` |
+| **Base URL** | `https://v6.bvg.transport.rest` |
 | **API Type** | FPTF REST |
 | **API Key** | Not required |
 | **Timezone** | Europe/Berlin |
@@ -72,13 +72,13 @@ Real-time departure data includes delay information, cancellation notices, and p
 ### Stop Search
 
 ```
-https://v6.vbb.transport.rest/locations?query=Alexanderplatz&results=10
+https://v6.bvg.transport.rest/locations?query=Alexanderplatz&results=10
 ```
 
 ### Departures
 
 ```
-https://v6.vbb.transport.rest/stops/STOP_ID/departures?duration=60&results=10
+https://v6.bvg.transport.rest/stops/STOP_ID/departures?duration=60&results=10
 ```
 
 ## Troubleshooting

@@ -189,10 +189,12 @@ This information is helpful when reporting issues on GitHub.
 
 #### VRR
 
+These examples use VRR's OpenService development endpoint. It is meant for testing only; see the [VRR provider page](providers/vrr.md).
+
 Use the STOPFINDER API:
 
 ```
-https://openservice.vrr.de/static03/XML_STOPFINDER_REQUEST?outputFormat=rapidJSON&locationServerActive=1&type_sf=stop&name_sf=Düsseldorf%20Hauptbahnhof
+https://openservice.vrr.de/openservice/XML_STOPFINDER_REQUEST?outputFormat=rapidJSON&locationServerActive=1&type_sf=stop&name_sf=Düsseldorf%20Hauptbahnhof
 ```
 
 #### Testing Departures
@@ -200,13 +202,13 @@ https://openservice.vrr.de/static03/XML_STOPFINDER_REQUEST?outputFormat=rapidJSO
 VRR/KVV/HVV using Station ID:
 
 ```
-https://openservice.vrr.de/static03/XML_DM_REQUEST?outputFormat=rapidJSON&stateless=1&type_dm=any&name_dm=20018235&mode=direct&useRealtime=1&limit=10
+https://openservice.vrr.de/openservice/XML_DM_REQUEST?outputFormat=rapidJSON&stateless=1&type_dm=any&name_dm=20018235&mode=direct&useRealtime=1&limit=10
 ```
 
 VRR/KVV/HVV using Place and Name:
 
 ```
-https://openservice.vrr.de/static03/XML_DM_REQUEST?outputFormat=rapidJSON&place_dm=Düsseldorf&type_dm=stop&name_dm=Hauptbahnhof&mode=direct&useRealtime=1&limit=10
+https://openservice.vrr.de/openservice/XML_DM_REQUEST?outputFormat=rapidJSON&place_dm=Düsseldorf&type_dm=stop&name_dm=Hauptbahnhof&mode=direct&useRealtime=1&limit=10
 ```
 
 ## FAQ

@@ -85,6 +85,14 @@ departure a `timeOffset` in **minutes** and a `delay` in **seconds**.
   `platform_changed` is set and the disruption event entity fires
 - cancellations and reinforcement trips appear in `notices`
 
+### Notice language
+
+Notices follow the language of Home Assistant (**Settings → System → General → Language**).
+With English, GTI sends its notices in English, and the integration's own notices read
+"Trip cancelled" and "Additional trip". Any other language keeps German. Stop names always
+stay German. The language is applied when the integration loads, so reload the entry after
+changing it.
+
 ## Limitations
 
 - **Trip planning is not supported yet.** The GTI `getRoute` method is not wired up; use the

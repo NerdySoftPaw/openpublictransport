@@ -264,6 +264,9 @@ class PublicTransportDataUpdateCoordinator(DataUpdateCoordinator):
                 api_key=self.api_key,
                 api_key_secondary=self.api_key_secondary,
                 custom_url=self.custom_url,
+                # Providers that can localize notices (HVV GTI, card#29)
+                # follow Home Assistant's language.
+                language=self.hass.config.language,
             )
             if not self.provider_instance:
                 _LOGGER.error("Failed to initialize provider: %s", self.provider)
@@ -429,27 +432,7 @@ class MultiProviderSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
         self._state: str | None = None
         self._attributes: dict[str, Any] = {}
 
-        # Get line filter from options/data
-        line_filter_str = config_entry.options.get(CONF_LINE_FILTER, config_entry.data.get(CONF_LINE_FILTER, ""))
-        line_include, line_exclude = split_filter(line_filter_str, str.lower)
-        self._line_filter: set[str] = set(line_include)
-        self._line_exclude: set[str] = set(line_exclude)
-
-        # Get destination filter from options/data (substring match, case-insensitive)
-        dest_filter_str = config_entry.options.get(
-            CONF_DESTINATION_FILTER, config_entry.data.get(CONF_DESTINATION_FILTER, "")
-        )
-        # A leading "!" excludes a destination instead (issue #93)
-        self._destination_filter, self._destination_exclude = split_filter(dest_filter_str, str.lower)
-
-        # Get platform filter from options/data (exact match on the normalized
-        # track, so "3" and "Gleis 3" are interchangeable — issue #57)
-        platform_filter_str = config_entry.options.get(
-            CONF_PLATFORM_FILTER, config_entry.data.get(CONF_PLATFORM_FILTER, "")
-        )
-        platform_include, platform_exclude = split_filter(platform_filter_str, normalize_platform)
-        self._platform_filter: set[str] = set(platform_include)
-        self._platform_exclude: set[str] = set(platform_exclude)
+        self._load_filters(config_entry)
 
         # Get favorite lines from options/data
         fav_str = config_entry.options.get(CONF_FAVORITE_LINES, config_entry.data.get(CONF_FAVORITE_LINES, ""))
@@ -582,8 +565,38 @@ class MultiProviderSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
             self._process_departure_data(self.coordinator.data)
         self.async_write_ha_state()
 
+    def _load_filters(self, config_entry: ConfigEntry) -> None:
+        """(Re)read line, destination and platform filters; options win over data.
+
+        Called at setup and on every options update, so a filter changed under
+        Configure applies without a restart (issue #121).
+        """
+        # Line filter: exact match, case-insensitive
+        line_filter_str = config_entry.options.get(CONF_LINE_FILTER, config_entry.data.get(CONF_LINE_FILTER, ""))
+        line_include, line_exclude = split_filter(line_filter_str, str.lower)
+        self._line_filter: set[str] = set(line_include)
+        self._line_exclude: set[str] = set(line_exclude)
+
+        # Destination filter: substring match, case-insensitive. A leading "!"
+        # excludes a destination instead (issue #93)
+        dest_filter_str = config_entry.options.get(
+            CONF_DESTINATION_FILTER, config_entry.data.get(CONF_DESTINATION_FILTER, "")
+        )
+        self._destination_filter, self._destination_exclude = split_filter(dest_filter_str, str.lower)
+
+        # Platform filter: exact match on the normalized track, so "3" and
+        # "Gleis 3" are interchangeable (issue #57)
+        platform_filter_str = config_entry.options.get(
+            CONF_PLATFORM_FILTER, config_entry.data.get(CONF_PLATFORM_FILTER, "")
+        )
+        platform_include, platform_exclude = split_filter(platform_filter_str, normalize_platform)
+        self._platform_filter: set[str] = set(platform_include)
+        self._platform_exclude: set[str] = set(platform_exclude)
+
     async def _async_update_listener(self, hass: HomeAssistant, config_entry: ConfigEntry) -> None:
         """Handle options update."""
+        self._load_filters(config_entry)
+
         # Update transportation types
         self.transportation_types = config_entry.options.get(
             CONF_TRANSPORTATION_TYPES,

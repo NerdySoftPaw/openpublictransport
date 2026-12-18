@@ -11,7 +11,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.openpublictransport.const import (
     CONF_DEPARTURES,
     CONF_FAVORITE_LINES,
+    CONF_DESTINATION_FILTER,
     CONF_LINE_FILTER,
+    CONF_PLATFORM_FILTER,
     CONF_PROVIDER,
     CONF_SCAN_INTERVAL,
     CONF_STATION_ID,
@@ -197,6 +199,44 @@ async def test_async_update_listener_updates_settings(hass: HomeAssistant):
     assert sensor._walking_time == 3
     assert "u79" in sensor._favorite_lines
     coordinator.async_request_refresh.assert_called_once()
+
+
+async def test_async_update_listener_reloads_filters(hass: HomeAssistant):
+    """Issue #121: filters changed under Configure apply without a restart."""
+    coordinator = _make_mock_coordinator()
+    coordinator.async_request_refresh = AsyncMock()
+    entry = _make_entry()
+    sensor = MultiProviderSensor(coordinator, entry, ["tram", "bus"])
+    sensor.hass = hass
+    assert not sensor._destination_exclude and not sensor._line_filter and not sensor._platform_filter
+
+    new_entry = MagicMock()
+    new_entry.options = {
+        CONF_DESTINATION_FILTER: "!Arsten",
+        CONF_LINE_FILTER: "U79, !Bus 10",
+        CONF_PLATFORM_FILTER: "Gleis 2",
+    }
+    new_entry.data = {}
+    await sensor._async_update_listener(hass, new_entry)
+
+    assert sensor._destination_filter == []
+    assert sensor._destination_exclude == ["arsten"]
+    assert sensor._line_filter == {"u79"}
+    assert sensor._line_exclude == {"bus 10"}
+    assert sensor._platform_filter == {"2"}
+
+    # The new destination filter is applied to the next board.
+    to_arsten = _make_departure(line="U79")
+    to_arsten.destination = "Bremen Arsten"
+    other = _make_departure(line="U79")
+    coordinator.provider_instance.parse_departure.side_effect = [to_arsten, other]
+    sensor._process_departure_data({"stopEvents": [{}, {}]})
+    assert [d["destination"] for d in sensor._attributes["departures"]] == ["Duisburg"]
+
+    # Clearing the filter under Configure removes it again.
+    new_entry.options = {CONF_DESTINATION_FILTER: "", CONF_LINE_FILTER: "", CONF_PLATFORM_FILTER: ""}
+    await sensor._async_update_listener(hass, new_entry)
+    assert sensor._destination_exclude == [] and sensor._line_filter == set() and sensor._platform_filter == set()
 
 
 async def test_async_update_listener_empty_favorite_lines(hass: HomeAssistant):

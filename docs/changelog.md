@@ -1,5 +1,40 @@
 # Changelog
 
+## v2026.12.0 — Dynamic trips, faster BVG, filters that apply right away
+
+### New
+
+- **Dynamic trips** ([#119](https://github.com/NerdySoftPaw/openpublictransport/issues/119)) —
+  one trip entry for changing destinations, polling only when it is needed. Two optional fields, at
+  setup and under **Configure**:
+  - **Destination from entity** (`input_text`, `input_select`, `select`, `text`, `sensor`): its value is
+    searched as a stop and replaces the configured destination while it is not empty.
+  - **Only update while on** (`input_boolean`, `binary_sensor`, `switch`, `schedule`): while it is off,
+    the trip makes no requests and keeps its last result.
+  A change of either entity updates the trip right away. See
+  [Dynamic Trips](trip-planner.md#dynamic-trips).
+- **CTA: tell same-named stops apart** ([#118](https://github.com/NerdySoftPaw/openpublictransport/issues/118)) —
+  the stop search lists the stops on both sides of a street, labelled with direction and stop id, e.g.
+  `Lawrence & Western (Westbound, Northeast Corner) #3794`. You can also search for a stop id directly.
+- **HVV Geofox GTI notices in English** ([card#29](https://github.com/NerdySoftPaw/openpublictransport-card/issues/29)) —
+  when Home Assistant is set to English, GTI sends its notices in English, and "Fahrt fällt aus" /
+  "Verstärkerfahrt" read "Trip cancelled" / "Additional trip".
+
+### Fixed
+
+- **BVG timeouts** ([#122](https://github.com/NerdySoftPaw/openpublictransport/issues/122), thanks @webserviceXXL) —
+  BVG now uses `v6.bvg.transport.rest`; the old `v6.vbb.transport.rest` host often did not answer within 15 s.
+  Same stop ids, nothing to reconfigure.
+- **Filters changed under Configure apply right away** ([#121](https://github.com/NerdySoftPaw/openpublictransport/issues/121)) —
+  line, destination and platform filters edited after setup only took effect after a restart.
+
+### Docs
+
+- **VRR** ([#123](https://github.com/NerdySoftPaw/openpublictransport/issues/123), [#124](https://github.com/NerdySoftPaw/openpublictransport/pull/124), thanks @limeefun) —
+  the examples use VRR's OpenService development endpoint and say that it is for testing only.
+
+Requires `python-openpublictransport` 0.3.5.
+
 ## v2026.11.2 — Via stop with an optional stay
 
 ### New

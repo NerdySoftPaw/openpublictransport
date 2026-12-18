@@ -243,6 +243,9 @@ class TripDataUpdateCoordinator(DataUpdateCoordinator):
             return self.data
         destination, destination_city, dest_id = await self._resolve_destination()
         self.active_destination = (destination, destination_city, dest_id)
+        # HA's own "Finished fetching …" lines use the coordinator name; keep it
+        # on the destination actually planned to.
+        self.name = f"Trip {self.origin} → {destination}"
         # Ask for connections the traveller can still reach: with a walking time
         # configured, the first one that counts leaves that many minutes from now.
         # Without one, pass None so the provider anchors on its own clock.
@@ -322,7 +325,7 @@ class TripDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug(
                 "Trip %s → %s: %s of %s connection(s) filtered out (lines=%s, types=%s)",
                 self.origin,
-                self.destination,
+                self.active_destination[0],
                 len(journeys) - len(kept),
                 len(journeys),
                 sorted(self.line_filter) or "all",
@@ -356,7 +359,7 @@ class TripDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug(
                 "Trip %s → %s: arrival_time_entity %s has no usable state",
                 self.origin,
-                self.destination,
+                self.active_destination[0],
                 self.arrival_time_entity,
             )
             return None
@@ -366,7 +369,7 @@ class TripDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.warning(
                 "Trip %s → %s: could not parse a time from %s's state %r",
                 self.origin,
-                self.destination,
+                self.active_destination[0],
                 self.arrival_time_entity,
                 state.state,
             )
@@ -397,7 +400,7 @@ class TripDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug(
                 "Trip %s → %s: dropped %s connection(s) departing before %s",
                 self.origin,
-                self.destination,
+                self.active_destination[0],
                 len(journeys) - len(reachable),
                 cutoff.isoformat(),
             )
@@ -493,6 +496,11 @@ def trip_entity_key(coordinator: "TripDataUpdateCoordinator", config_entry: Opti
     return f"{base}_{suffix}" if suffix else base
 
 
+def _place(name: Any, city: Any) -> str:
+    """ "Stop, City" without a dangling ", " when the provider gave no city."""
+    return ", ".join(str(part).strip() for part in (name, city) if str(part or "").strip())
+
+
 def trip_device_name(coordinator: "TripDataUpdateCoordinator", config_entry: Optional[ConfigEntry] = None) -> str:
     """Return the device name, disambiguated when a route is configured twice.
 
@@ -502,7 +510,8 @@ def trip_device_name(coordinator: "TripDataUpdateCoordinator", config_entry: Opt
     so the two are told apart in the UI — mirrors ``station_device_name``.
     """
     base = (
-        f"{coordinator.origin}, {coordinator.origin_city} → {coordinator.destination}, {coordinator.destination_city}"
+        f"{_place(coordinator.origin, coordinator.origin_city)} → "
+        f"{_place(coordinator.destination, coordinator.destination_city)}"
     )
     # Only entries with a via stop get it in their name, so no existing device
     # is renamed (issue #110).
@@ -763,8 +772,8 @@ class TripSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
             "min_transfer_time": best.get("min_transfer_time"),
             "legs": best.get("legs", []),
             "alternative_journeys": len(journeys) - 1,
-            "origin": f"{self.coordinator.origin}, {self.coordinator.origin_city}",
-            "destination": ", ".join(p for p in self.coordinator.active_destination[:2] if p),
+            "origin": _place(self.coordinator.origin, self.coordinator.origin_city),
+            "destination": _place(*self.coordinator.active_destination[:2]),
         }
         attrs.update(self._dynamic_attrs())
         # The time of the last real answer from the provider (card#18).

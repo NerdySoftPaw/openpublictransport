@@ -151,7 +151,7 @@ class PublicTransportDelayBinarySensor(CoordinatorEntity, RestoreEntity, BinaryS
             delays = []
 
             for dep in departures:
-                if not isinstance(dep, dict):
+                if not isinstance(dep, dict) or dep.get("cancelled"):
                     continue
                 delay = dep.get("delay", 0)
                 if delay > 0:
@@ -225,7 +225,7 @@ class PublicTransportDelayBinarySensor(CoordinatorEntity, RestoreEntity, BinaryS
                 transport_types_set = set(self.transportation_types)
                 for stop in stop_events:
                     dep = parse_fn(stop, tz, now)
-                    if dep and dep.transportation_type in transport_types_set:
+                    if dep and not getattr(dep, "cancelled", False) and dep.transportation_type in transport_types_set:
                         delay = dep.delay
                         if delay > 0:
                             delayed_count += 1

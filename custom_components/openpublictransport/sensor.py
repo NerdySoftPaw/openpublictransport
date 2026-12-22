@@ -768,8 +768,11 @@ class MultiProviderSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
                 departure_times.append(dep_time_obj)
 
             # Count delays
+            # A cancelled trip is neither delayed nor on time.
             delay = dep.delay
-            if delay > 0:
+            if getattr(dep, "cancelled", False):
+                pass
+            elif delay > 0:
                 delayed_count += 1
                 total_delay += delay
             else:

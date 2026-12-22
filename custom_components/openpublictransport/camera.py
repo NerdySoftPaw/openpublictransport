@@ -165,7 +165,7 @@ def render_departure_board(
             draw.text((col_platform, row_y), str(platform)[:6], fill=TEXT_COLOR, font=font_row)
 
         # Realtime indicator after platform
-        if dep.get("is_realtime") and delay == 0:
+        if dep.get("is_realtime") and delay == 0 and not dep.get("cancelled"):
             platform_text = str(platform)[:6] if platform else ""
             if platform_text:
                 plat_bbox = draw.textbbox((0, 0), platform_text, font=font_row)

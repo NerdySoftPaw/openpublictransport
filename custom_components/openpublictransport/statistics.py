@@ -133,7 +133,7 @@ class PunctualitySensor(CoordinatorEntity, SensorEntity):
 
         for stop in stop_events:
             dep = provider_instance.parse_departure(stop, tz, now)
-            if not dep:
+            if not dep or getattr(dep, "cancelled", False):
                 continue
 
             # Deduplicate: only count each departure once
